@@ -254,7 +254,7 @@ case class QSPIReadWord32(qspiLayout : QSPILayout) extends Component {
 
 object Axi4ToQSPIPhase extends SpinalEnum{
   val INIT1, INIT2, INIT3, INIT4, SETUP,
-      SPI_CMD_PROGRAM_WEL, SPI_CMD_PROGRAM, SPI_PROGRAM, SPI_PROGRAM_RESPONSE,
+      SPI_CMD_PROGRAM_WEL, SPI_CMD_PROGRAM, SPI_CMD_PROGRAM2, SPI_PROGRAM_NEXT, SPI_PROGRAM, SPI_PROGRAM_RESPONSE,
       SPI_CMD_READ, QPI_CMD_READ, QPI_CMD_READ_SETUP, QPI_READ, QPI_READ_REPEAT, QPI_READ_RESPONSE,
       SPI_CMD_ERASE4K, SPI_CMD_ERASE4K_WEL, SPI_CMD_ERASE4K_WAIT, SPI_CMD_ERASE4K_WAIT2, SPI_CMD_ERASE4K_WAIT_READ_STATUS,
       SPI_CMD_ERASE4K_WAIT_RESPONSE, SPI_CMD_STATUS, SPI_CMD_READ_STATUS, SPI_CMD_READ_STATUS_RESPONSE
@@ -459,6 +459,9 @@ case class Axi4SharedToQSPI(addressAxiWidth: Int, dataWidth: Int, idWidth: Int, 
         }
       }
       is(SPI_CMD_PROGRAM){
+          phase := SPI_CMD_PROGRAM2 // One extra clock cycle 
+      }
+      is(SPI_CMD_PROGRAM2){
         spi_cmd.io.valid := True 
         spi_cmd.io.qspi <> io.qspi
         spi_cmd.io.data := (U(0x02).resize(8) ## arw.addr(23 downto 0)).asUInt // Send "Program" followed by 24 bit address 
@@ -482,8 +485,15 @@ case class Axi4SharedToQSPI(addressAxiWidth: Int, dataWidth: Int, idWidth: Int, 
           when(io.axi.w.last || arw.len === 0){
             phase := SPI_PROGRAM_RESPONSE
           } otherwise {
-            spi_send.io.valid := True
+            //phase := SPI_PROGRAM_NEXT
+            phase := SETUP
           }
+        }
+      }
+      is(SPI_PROGRAM_NEXT){ // Get read to program next 32 data word
+        when(io.axi.arw.valid) {
+          io.axi.arw.ready := True // address accepted
+          phase := SPI_PROGRAM
         }
       }
       is(SPI_PROGRAM_RESPONSE){
