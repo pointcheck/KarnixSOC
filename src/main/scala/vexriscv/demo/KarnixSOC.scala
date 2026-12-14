@@ -57,7 +57,7 @@ object KarnixSOCConfig{
     val config = KarnixSOCConfig(
       axiFrequency = 25 MHz,
       usbFrequency = 12 MHz,
-      onChipRamSize = 72 kB,
+      onChipRamSize = sys.env.getOrElse("RAMSIZE", "72").toInt * 1 kB,
       onChipRamHexFile = null,
 
       macConfig = MacEthParameter(
@@ -308,6 +308,10 @@ class KarnixSOC(val config: KarnixSOCConfig) extends Component{
     val usb_clk = in Bool()
     val test = out Bool()
   }
+
+  println("KarnixSOCConfig: axiFrequency = %d, usbFrequency = %d, onChipRamSize = %d, onChipRamHexFile = %s".format(
+    config.axiFrequency.toLong, config.usbFrequency.toLong, config.onChipRamSize.toLong, config.onChipRamHexFile
+  ))
 
   val resetCtrlClockDomain = ClockDomain(
     clock = io.mainClk,
@@ -633,8 +637,8 @@ case class KarnixSOCTopLevel() extends Component{
     val karnix_soc = new KarnixSOC(KarnixSOCConfig.default.copy(
 		axiFrequency = 60.0 MHz, 
 		usbFrequency = 11.9 MHz, 
-		onChipRamSize = 72 kB , 
-		onChipRamHexFile = "KarnixSOCTopLevel_random.hex"
+		onChipRamSize = sys.env.getOrElse("RAMSIZE", "72").toInt * 1 kB ,
+		onChipRamHexFile = sys.env.getOrElse("HEXFILE", "default.hex")
 	))
 
     // LAN PHY management 
@@ -863,8 +867,9 @@ object KarnixSOCSim {
              .withWave.compile{
       val dut = new KarnixSOC(KarnixSOCConfig.default.copy(
               axiFrequency= 60 MHz,
-              onChipRamSize = 72 kB ,
-              onChipRamHexFile = "src/main/c/karnix/karnix_xip_test/build/karnix_xip_test.hex"
+              onChipRamSize = sys.env.getOrElse("RAMSIZE", "72").toInt * 1 kB ,
+              onChipRamHexFile = sys.env.getOrElse("HEXFILE_TEST", "default_test.hex")
+		// "src/main/c/karnix/karnix_xip_test/build/karnix_xip_test.hex"
       )) 
 
       dut.io.asyncReset.simPublic()

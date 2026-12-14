@@ -4,12 +4,25 @@ RAMPROG = karnix_bootloader
 #RAMPROG = karnix_tetriscv
 #RAMPROG = karnix_cga_test
 
+#RAMSIZE = 70 # 70K RAM
+RAMSIZE = 72 # 72K RAM
+#RAMSIZE = 92 # 92K RAM
+
+ECP5_GRADE = 8
+ECP5_SIZE = 25k
+ECP5_CHIP = CABGA256
+ECP5_CONFIG = karnix_cabga256.lpf
+
 VERILOG += ../../../KarnixSOCTopLevel.v
 VERILOG += ../../../src/main/verilog/TMDS_encoder.sv ../../../src/main/verilog/OBUFDS.sv
 #VERILOG += ../../../src/main/verilog/usb_hid_host.v ../../../src/main/verilog/usb_hid_host_rom.v
 #VERILOG += ../../../src/main/verilog/usbf_crc16.v
 
-generate: ../../../KarnixSOCTopLevel_random.hexx ../../../font8x16x256.hex
+export HEXFILE = KarnixSOCTopLevel_random-$(ECP5_SIZE).hex
+export HEXFILE_TEST = src/main/c/karnix/karnix_xip_test/build/karnix_xip_test.hex
+
+
+generate: ../../../KarnixSOCTopLevel_random-$(ECP5_SIZE).hexx ../../../font8x16x256.hex
 	(cd ../../..; sbt "runMain vexriscv.demo.KarnixSOCVerilog")
 
 sim:
@@ -22,22 +35,10 @@ hexx2bin: hexx2bin.c
 	objcopy -I binary -O ihex $^ $@
 
 
-../../../KarnixSOCTopLevel_random.hexx: hexx2bin
-	#ecpbram -g ../../../KarnixSOCTopLevel_random.hexx -w 32 -d 23552 # 92K RAM 
-	#ecpbram -g ../../../KarnixSOCTopLevel_random.hexx -w 32 -d 24064 # 94K RAM 
-	#ecpbram -g ../../../KarnixSOCTopLevel_random.hexx -w 32 -d 24576 # 96K RAM 
-	#ecpbram -g ../../../KarnixSOCTopLevel_random.hexx -w 32 -d 22016 # 86K RAM 
-	#ecpbram -g ../../../KarnixSOCTopLevel_random.hexx -w 32 -d 20480 # 80K RAM 
-	#ecpbram -g ../../../KarnixSOCTopLevel_random.hexx -w 32 -d 23552 # 92K RAM 
-	#ecpbram -g ../../../KarnixSOCTopLevel_random.hexx -w 32 -d 23040 # 90K RAM 
-	#ecpbram -g ../../../KarnixSOCTopLevel_random.hexx -w 32 -d 18944 # 74K RAM 
-	ecpbram -g ../../../KarnixSOCTopLevel_random.hexx -w 32 -d 18432 # 72K RAM 
-	#ecpbram -g ../../../KarnixSOCTopLevel_random.hexx -w 32 -d 17920 # 70K RAM
-	#ecpbram -g ../../../KarnixSOCTopLevel_random.hexx -w 32 -d 16384 
-	#ecpbram -g ../../../KarnixSOCTopLevel_random.hexx -w 32 -d 5120 
-	./hexx2bin < ../../../KarnixSOCTopLevel_random.hexx > ../../../KarnixSOCTopLevel_random.bin
-	objcopy -v -O ihex -I binary --set-start 0x80000000 --change-addresses 0x80000000 ../../../KarnixSOCTopLevel_random.bin ../../../KarnixSOCTopLevel_random.hex
-	#sed 's/^:10/:00/' < ../../../KarnixSOCTopLevel_random.he > ../../../KarnixSOCTopLevel_random.hex
+../../../KarnixSOCTopLevel_random-$(ECP5_SIZE).hexx: hexx2bin
+	ecpbram -g ../../../KarnixSOCTopLevel_random-$(ECP5_SIZE).hexx -w 32 -d `expr $(RAMSIZE) \* 256`
+	./hexx2bin < ../../../KarnixSOCTopLevel_random-$(ECP5_SIZE).hexx > ../../../KarnixSOCTopLevel_random-$(ECP5_SIZE).bin
+	objcopy -v -O ihex -I binary --set-start 0x80000000 --change-addresses 0x80000000 ../../../KarnixSOCTopLevel_random-$(ECP5_SIZE).bin ../../../KarnixSOCTopLevel_random-$(ECP5_SIZE).hex
 
 ../../../KarnixSOCTopLevel.v :
 	(cd ../../..; sbt "runMain vexriscv.demo.KarnixSOCVerilog")
@@ -50,26 +51,26 @@ hexx2bin: hexx2bin.c
 ../../../KarnixSOCTopLevel.v*.bin: ../../../src/main/c/karnix/$(RAMPROG)/build/$(RAMPROG).hexx
 
 
-bin/KarnixSOCTopLevel.json : ${VERILOG} ../../../KarnixSOCTopLevel.v*.bin
+bin/KarnixSOCTopLevel-$(ECP5_SIZE).json : ${VERILOG} ../../../KarnixSOCTopLevel.v*.bin
 	mkdir -p bin
-	yosys -l yosys.log -v2 -p "synth_ecp5 -abc9 -top KarnixSOCTopLevel -json bin/KarnixSOCTopLevel.json" ${VERILOG}
+	yosys -l yosys.log -v2 -p "synth_ecp5 -abc9 -top KarnixSOCTopLevel -json bin/KarnixSOCTopLevel-$(ECP5_SIZE).json" ${VERILOG}
 
-bin/KarnixSOCTopLevel_random_25F.config : karnix_cabga256.lpf bin/KarnixSOCTopLevel.json
-	nextpnr-ecp5 -l nextpnr.log -r --speed 8 --25k --parallel-refine --lpf karnix_cabga256.lpf --placed-svg bin/KarnixSOCTopLevel_placed.svg --package CABGA256 --json bin/KarnixSOCTopLevel.json --textcfg $@ 
+bin/KarnixSOCTopLevel_random-$(ECP5_SIZE).config : $(ECP5_CONFIG) bin/KarnixSOCTopLevel-$(ECP5_SIZE).json
+	nextpnr-ecp5 -l nextpnr.log -r --speed $(ECP5_GRADE) --$(ECP5_SIZE) --parallel-refine --lpf $(ECP5_CONFIG) --placed-svg bin/KarnixSOCTopLevel-$(ECP5_SIZE)_placed.svg --package $(ECP5_CHIP) --json bin/KarnixSOCTopLevel-$(ECP5_SIZE).json --textcfg $@ 
 
-bin/KarnixSOCTopLevel_25F.config: bin/KarnixSOCTopLevel_random_25F.config ../../../src/main/c/karnix/$(RAMPROG)/build/$(RAMPROG).hexx ../../../KarnixSOCTopLevel_random.hexx
-	ecpbram -v -i bin/KarnixSOCTopLevel_random_25F.config -o bin/KarnixSOCTopLevel_25F.config -f ../../../KarnixSOCTopLevel_random.hexx -t ../../../src/main/c/karnix/$(RAMPROG)/build/$(RAMPROG).hexx
+bin/KarnixSOCTopLevel-$(ECP5_SIZE).config: bin/KarnixSOCTopLevel_random-$(ECP5_SIZE).config ../../../src/main/c/karnix/$(RAMPROG)/build/$(RAMPROG).hexx ../../../KarnixSOCTopLevel_random-$(ECP5_SIZE).hexx
+	ecpbram -v -i bin/KarnixSOCTopLevel_random-$(ECP5_SIZE).config -o bin/KarnixSOCTopLevel-$(ECP5_SIZE).config -f ../../../KarnixSOCTopLevel_random-$(ECP5_SIZE).hexx -t ../../../src/main/c/karnix/$(RAMPROG)/build/$(RAMPROG).hexx
 
-bin/KarnixSOCTopLevel_25F-$(RAMPROG).bit : bin/KarnixSOCTopLevel_25F.config
-	ecppack --svf bin/KarnixSOCTopLevel_25F.svf  bin/KarnixSOCTopLevel_25F.config bin/KarnixSOCTopLevel_25F-$(RAMPROG).bit
+bin/KarnixSOCTopLevel-$(ECP5_SIZE)-$(RAMPROG).bit : bin/KarnixSOCTopLevel-$(ECP5_SIZE).config
+	ecppack --svf bin/KarnixSOCTopLevel-$(ECP5_SIZE).svf  bin/KarnixSOCTopLevel-$(ECP5_SIZE).config bin/KarnixSOCTopLevel-$(ECP5_SIZE)-$(RAMPROG).bit
 
-compile : bin/KarnixSOCTopLevel_25F-$(RAMPROG).bit
+compile : bin/KarnixSOCTopLevel-$(ECP5_SIZE)-$(RAMPROG).bit
 
-prog : bin/KarnixSOCTopLevel_25F-$(RAMPROG).bit
-	openFPGALoader bin/KarnixSOCTopLevel_25F-$(RAMPROG).bit
+prog : bin/KarnixSOCTopLevel-$(ECP5_SIZE)-$(RAMPROG).bit
+	openFPGALoader bin/KarnixSOCTopLevel-$(ECP5_SIZE)-$(RAMPROG).bit
 
 clean :
-	rm -f bin/* ../../../KarnixSOCTopLevel* ../../../font8x16x256.hex
+	rm -f bin/* ../../../KarnixSOCTopLevel* ../../../font8x16x256.hex *.log
 
 gdb:
 	$(GDB) -b 115200 -ex "set debug remote 1" -ex "target remote /dev/ttyUSB0" ../../../src/main/c/karnix/$(RAMPROG)/build/$(RAMPROG).elf 
