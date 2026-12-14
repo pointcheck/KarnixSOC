@@ -285,6 +285,8 @@ void main() {
 
 	xprintf("=== Hardware init done ===\r\n\r\n");
 
+//	cli_cmd_env_load();
+
 	cli_prompt();
 
 	while(1) {
