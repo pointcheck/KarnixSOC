@@ -194,10 +194,12 @@ struct _command_list {
 		.cmd = "env",
 		.func = cli_cmd_env,
 		.help = "env	[print|set|unset|erase]	- Environment variables operations:\r\n"
+			"	erase			- Erase environment in NOR\r\n"
+			"	load			- Load environment from NOR to RAM\r\n"
+			"	save			- Save environment from RAM to NOR\r\n"
 			"	print [var]		- Print 'var' current value\r\n"
 			"	set [var] [val]		- Set 'var' value to 'val'\r\n"
 			"	unset var		- Unset (remove) 'var'\r\n"
-			"	erase			- Erase all variables"
 	}
 };
 
@@ -247,7 +249,7 @@ void cli_history_popdown(void) {
 }
 
 void cli_prompt(void) {
-	xprintf("\rMONITOR[%p]-> %s", current_address, cli_buf);
+	xprintf("\rMONITOR[0x%08X]-> %s", current_address, cli_buf);
 	//fflush(stdout);
 }
 
@@ -866,14 +868,19 @@ void cli_cmd_write_byte(char *argv[], int argn) {
 
 	current_address = (uint32_t) addr; // remember last address used
 
-	for(int i = 0; i < many; i++) {
-		// Is this writing to QSPI NOR flash ?
-		if(addr >= (uint8_t*)(QSPI_MEMORY_ADDRESS) &&
-		   addr < (uint8_t*)(QSPI_MEMORY_ADDRESS+QSPI_MEMORY_SIZE))
-			qspi_write_enable();
-			
+	// Enable WEL if this is writing to QSPI NOR flash
+	if(((uint32_t)addr >= QSPI_MEMORY_ADDRESS) &&
+	   ((uint32_t)addr+1*many < QSPI_MEMORY_ADDRESS+QSPI_MEMORY_SIZE))
+		qspi_write_enable();
+
+	for(int i = 0; i < many; i++)
 		*addr++ = value;
-	}
+
+	// Disable WEL if this is writing to QSPI NOR flash
+	if(((uint32_t)addr >= QSPI_MEMORY_ADDRESS) &&
+	   ((uint32_t)addr+1*many < QSPI_MEMORY_ADDRESS+QSPI_MEMORY_SIZE))
+		qspi_write_disable();
+
 }
 
 
@@ -898,14 +905,17 @@ void cli_cmd_write_dword(char *argv[], int argn) {
 
 	current_address = (uint32_t) addr; // remember last address used
 
-	for(int i = 0; i < many; i++) {
-		// Is this writing to QSPI NOR flash ?
-		if(addr >= (uint32_t*)(QSPI_MEMORY_ADDRESS) &&
-		   addr < (uint32_t*)(QSPI_MEMORY_ADDRESS+QSPI_MEMORY_SIZE))
-			qspi_write_enable();
-			
+	// Enable WEL if this is writing to QSPI NOR flash
+	if(((uint32_t)addr >= QSPI_MEMORY_ADDRESS) &&
+	   ((uint32_t)addr+4*many < QSPI_MEMORY_ADDRESS+QSPI_MEMORY_SIZE))
+		qspi_write_enable();
+
+	for(int i = 0; i < many; i++)
 		*addr++ = value;
-	}
+
+	if(((uint32_t)addr >= QSPI_MEMORY_ADDRESS) &&
+	   ((uint32_t)addr+4*many < QSPI_MEMORY_ADDRESS+QSPI_MEMORY_SIZE))
+		qspi_write_disable();
 
 }
 
