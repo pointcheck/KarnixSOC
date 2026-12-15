@@ -4,14 +4,30 @@ RAMPROG = karnix_bootloader
 #RAMPROG = karnix_tetriscv
 #RAMPROG = karnix_cga_test
 
-#RAMSIZE = 70 # 70K RAM
-RAMSIZE = 72 # 72K RAM
-#RAMSIZE = 92 # 92K RAM
+TARGET = ECP5_45F
 
-ECP5_GRADE = 8
-ECP5_SIZE = 25k
-ECP5_CHIP = CABGA256
-ECP5_CONFIG = karnix_cabga256.lpf
+
+ifeq ($(TARGET),ECP5_25F)
+    export RAMSIZE = 73728
+    export ICACHESIZE = 2048
+    export DCACHESIZE = 2048
+    export ECP5_GRADE = 8
+    export ECP5_SIZE = 25k
+    export ECP5_CHIP = CABGA256
+    export ECP5_CONFIG = karnix_cabga256.lpf
+else
+ifeq ($(TARGET),ECP5_45F)
+    export RAMSIZE = 73728
+    export ICACHESIZE = 4096
+    export DCACHESIZE = 4096
+    export ECP5_GRADE = 8
+    export ECP5_SIZE = 45k
+    export ECP5_CHIP = CABGA256
+    export ECP5_CONFIG = karnix_cabga256.lpf
+else
+    $(error TARGET should be set to one of: ECP5_25F or ECP5_45F)
+endif
+endif
 
 VERILOG += ../../../KarnixSOCTopLevel.v
 VERILOG += ../../../src/main/verilog/TMDS_encoder.sv ../../../src/main/verilog/OBUFDS.sv
