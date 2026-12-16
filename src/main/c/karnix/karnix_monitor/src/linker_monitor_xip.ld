@@ -13,7 +13,7 @@ ENTRY(crtStart)
 MEMORY {
 
   /* Winbond W25Q128 (18MB) NOR Flash has the follwing region available for user */
-  FLASH    (rwx): ORIGIN = 0xA00E0000, LENGTH = 15488k
+  FLASH    (rwx): ORIGIN = 0xA0180000, LENGTH = 14848k
 
   /* Synthesized RAM */
   RAM      (rwx): ORIGIN = 0x80000000, LENGTH = 16k
