@@ -4,7 +4,7 @@ This example can be compiled both for Software model #1 (RAM) and model #2 (XIP)
 
 When compiled for RAM, all the program segments (.text, .rodata, .data, .stack and .heap) will be put one after another in same memory region. By default it's 0x80004000 as prescribed by ```linker_ram.ld```. In this model program can be loaded and ran at any address in RAM or SRAM meaning its size (including required heap) fully fits in the memory region. If it does not fit in synthesizable RAM, one can load it into SRAM at 0x90000000 without recompilation.
 
-When compiled for XIP, things work differenty. In this mode the binary data of .text, .rodata and .data segments will be placed same way one after another in .bin file, but when running the code will expect to be loaded at a fixed location at 0xA0100000 followed by .rodata which corresponds to 0x100000 offset in NOR flash. The .data, .stack and .heap are expected to be located starting at 0x80004000 address in RAM. To put .data at location different than .text and .rodata, a special startup procedure ```data_init``` inside ```crt_xip.S``` is called to copy modifiable data from XIP location to RAM location. This allows running program and keep its read-only data (constanst and strings) in NOR flash while only writable data, stack and heap will be moved to RAM. A negative consequence is that if you want to store binary file at different location in NOR flash you will need to modify ORIGIN in linker_xip.ld file and recompile the program.
+When compiled for XIP, things work differenty. In this mode the binary data of .text, .rodata and .data segments will be placed same way one after another in .bin file, but when running the code will expect to be loaded at a fixed location at 0xA0180000 followed by .rodata which corresponds to 0x100000 offset in NOR flash. The .data, .stack and .heap are expected to be located starting at 0x80004000 address in RAM. To put .data at location different than .text and .rodata, a special startup procedure ```data_init``` inside ```crt_xip.S``` is called to copy modifiable data from XIP location to RAM location. This allows running program and keep its read-only data (constanst and strings) in NOR flash while only writable data, stack and heap will be moved to RAM. A negative consequence is that if you want to store binary file at different location in NOR flash you will need to modify ORIGIN in linker_xip.ld file and recompile the program.
  
 ## What example does
 
@@ -241,18 +241,18 @@ Note 2. You can store your RAM compiled programs to NOR flash using ```openFPGAL
 2. Connect your Karnix board and store this binary file to NOR flash at offset 0x100000:
 
 ```
-rz@butterfly:~ % openFPGALoader -f -o 0x100000 example_xip.bin
+rz@butterfly:~ % openFPGALoader -f -o 0x180000 example_xip.bin
 ```
 
 3. Now boot Karnix board preloaded with Monitor (karnix_monitor), connect terminal to get to Monitor command like.
 
 4. Send ```st 0``` command to Monitor to disable printing annoying IRQ and buffer statistics.
 
-5. Send ```call 0xA0100000``` command to jump to ```example_xip``` code, like below:
+5. Send ```call 0xA0180000``` command to jump to ```example_xip``` code, like below:
 
 ```
-MONITOR[0x80000000]-> call 0xa0100000
-/// call: addr = 0xa0100000, argn = 1
+MONITOR[0x80000000]-> call 0xa0180000
+/// call: addr = 0xa0180000, argn = 1
 
 = = = HELLO WORLD = = =
 
@@ -261,12 +261,12 @@ MONITOR[0x80000000]-> call 0xa0100000
 = = = Returning to Monitor = = =
 
 /// call: ret = 0x11223344 (287454020), exec time = 4254887 millisecs
-MONITOR[0xa0100000]-> 
+MONITOR[0xa0180000]-> 
 ```
 
 Printings from ```example_xip``` should be similar to ```example_ram``` except that global variables will have different values and locations.
 
-Note, that address 0xA0000000 is where NOR flash begins. So if you load XIP binary into NOR flash at offset 0x100000 the resulting address will appear as 0xA0100000 which we used in ```call``` command above. Putting XIP binary at different offset required modifying origin in ```linker_xip.ld``` and recompiling binary.
+Note, that address 0xA0000000 is where NOR flash begins, where the first 1.5MB of NOR flash contains FPGA bitstream. The rest is free for the user. So if you load XIP binary into NOR flash at offset 0x180000 the resulting address will appear as 0xA0180000 which we used in ```call``` command above. Putting XIP binary at different offset required modifying origin in ```linker_xip.ld``` and recompiling binary.
 
 ## Final
 

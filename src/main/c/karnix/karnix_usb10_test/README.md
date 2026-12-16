@@ -1,22 +1,22 @@
 # Simple program to test USB 1.0 implementation 
 
-Just compile it using `make` command, then upload XiP binary at 0xA0100000 address: 
+Just compile it using `make` command, then upload XiP binary at 0xA0180000 address: 
 
 ```
-$ openFPGALoader -f -o 0xA0100000 karnix_usb10_test_xip.bin
+$ openFPGALoader -f -o 0xA0180000 karnix_usb10_test_xip.bin
 ```
 
 Connect terminal to debug serial port. If Monitor is present in QSPI Flash, you will get to
-its prompt. Use `call 0xa0100000` command to call to the application. Otherwise application
+its prompt. Use `call 0xa0180000` command to call to the application. Otherwise application
 will be started automatically by Bootloader.
 
 This simple application will produce the following output if no USB device connected:
 
 ```
-MONITOR[0x80000000]-> call 0xa0100000
-call: addr = 0xa0100000, argn = 1
+MONITOR[0x80000000]-> call 0xa0180000
+call: addr = 0xa0180000, argn = 1
 Welcome to Karnix USB 1.0 Test. Copyright (C) 2024-2025, Fabmicro, LLC.
-Build #0011 at Oct 13 2025 19:02:21. Main addr: 0xa0100d58
+Build #0011 at Oct 13 2025 19:02:21. Main addr: 0xa0180d58
 
 USB1 enabled
 USB bus scan: reg_sys_counter = 1000... failed with ret = -1

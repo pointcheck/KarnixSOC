@@ -105,9 +105,9 @@ rz@butterfly:~ % openFPGALoader -f -o 0x100000 karnix_tetriscv_xip.bin
 
 2. If no Monitor installed, Bootloader will automatically find and jump to TetRISC-V code.
 
-3. If there's Monitor, connect to debug UART using terminal and send command ```call 0xA0100000``` to give execution to TetRISC-V code.
+3. If there's Monitor, connect to debug UART using terminal and send command ```call 0xA0180000``` to give execution to TetRISC-V code.
 
-Note, the addreess 0xA0100000 is where NOR offset 0x100000 is mapped to in SoC's global address space.
+Note, the addreess 0xA0180000 is where NOR offset 0x100000 is mapped to in SoC's global address space.
 
 
 ## How to play

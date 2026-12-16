@@ -26,16 +26,16 @@ ss[0] and ss[1] allows connecting to sensors to same SPI0 interface.
 3. Upload ```adns3080_test_xip.bin``` to NOR flash address at 0x100000
 
 ```
-openFPGALoader -f -o 0x100000 adns3080_test_xip.bin
+openFPGALoader -f -o 0x180000 adns3080_test_xip.bin
 ```
 
-4. Now connect to Monitor using ```cu``` or ```minicom``` terminal emnulator and send ```call 0xa0100000``` command to give execution control code at NOR flash location 0x100000 where ```adns3080_test_xip.bin``` resides.
+4. Now connect to Monitor using ```cu``` or ```minicom``` terminal emnulator and send ```call 0xa0180000``` command to give execution control code at NOR flash location 0x100000 where ```adns3080_test_xip.bin``` resides.
 
 On the terminal you will see something like:
 
 ```
-MONITOR[0x80000000]-> call 0xa0100000
-/// call: addr = 0xa0100000, argn = 1
+MONITOR[0x80000000]-> call 0xa0180000
+/// call: addr = 0xa0180000, argn = 1
 
 *** Init heap:
 init_sbrk done!
