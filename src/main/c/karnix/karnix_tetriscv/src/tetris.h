@@ -32,7 +32,7 @@ int validPos(int tetromino, int rotation, int posX, int posY);
 int rotate(int x, int y, int rotation);
 
 // Process keyboard inputs
-void processInputs();
+void processInputs(int event);
 
 // Move tetromino down
 int moveDown();
