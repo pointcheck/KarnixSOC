@@ -52,7 +52,7 @@ hexx2bin: hexx2bin.c
 
 
 ../../../KarnixSOCTopLevel_random-$(ECP5_SIZE).hexx: hexx2bin
-	ecpbram -g ../../../KarnixSOCTopLevel_random-$(ECP5_SIZE).hexx -w 32 -d `expr $(RAMSIZE) \* 256`
+	ecpbram -g ../../../KarnixSOCTopLevel_random-$(ECP5_SIZE).hexx -w 32 -d `expr $(RAMSIZE) / 4`
 	./hexx2bin < ../../../KarnixSOCTopLevel_random-$(ECP5_SIZE).hexx > ../../../KarnixSOCTopLevel_random-$(ECP5_SIZE).bin
 	objcopy -v -O ihex -I binary --set-start 0x80000000 --change-addresses 0x80000000 ../../../KarnixSOCTopLevel_random-$(ECP5_SIZE).bin ../../../KarnixSOCTopLevel_random-$(ECP5_SIZE).hex
 
