@@ -640,7 +640,7 @@ case class KarnixSOCTopLevel() extends Component{
     }
 
     val karnix_soc = new KarnixSOC(KarnixSOCConfig.default.copy(
-		axiFrequency = 60.0 MHz, 
+		axiFrequency = 61.0 MHz,
 		usbFrequency = 11.9 MHz, 
 		onChipRamSize = sys.env.getOrElse("RAMSIZE", "73728").toInt, // 72 kB
 		onChipRamHexFile = sys.env.getOrElse("HEXFILE", "default.hex"),
