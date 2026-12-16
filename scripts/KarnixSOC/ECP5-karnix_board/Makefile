@@ -14,7 +14,7 @@ ifeq ($(TARGET),ECP5_25F)
     export ECP5_GRADE = 8
     export ECP5_SIZE = 25k
     export ECP5_CHIP = CABGA256
-    export ECP5_CONFIG = karnix_cabga256.lpf
+    export ECP5_CONFIG = karnix_v1_cabga256.lpf
 else
 ifeq ($(TARGET),ECP5_45F)
     export RAMSIZE = 73728
@@ -23,7 +23,7 @@ ifeq ($(TARGET),ECP5_45F)
     export ECP5_GRADE = 8
     export ECP5_SIZE = 45k
     export ECP5_CHIP = CABGA256
-    export ECP5_CONFIG = karnix_cabga256.lpf
+    export ECP5_CONFIG = karnix_v2_cabga256.lpf
 else
     $(error TARGET should be set to one of: ECP5_25F or ECP5_45F)
 endif
