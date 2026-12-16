@@ -9,7 +9,7 @@
 
 volatile extern uint32_t console_rx_buf_len;
 
-void show_help();
+void show_help(char *argv[], int argn);
 
 // Erase NOR flash sectors dedicated for ENV
 int cli_cmd_env_erase(void) {

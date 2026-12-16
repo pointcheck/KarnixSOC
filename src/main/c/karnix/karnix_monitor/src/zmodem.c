@@ -146,18 +146,16 @@ void vfile(char *f, ...)
  * Log an error
  */
 /*VARARGS1*/
-void zperr(s,p,u)
-char *s, *p, *u;
+void zperr(const char *format, ...)
 {
-	if (Verbose <= 0)
-		return;
+	va_list args;
+
 	printf("Retry %d: ", Errors);
-	printf(s, p, u);
+	va_start(args, format);
+	vprintf(format, args);
+	va_end(args);
 	printf("\r\n");
 }
-
-
-
 
 /*
  *   Z M . C

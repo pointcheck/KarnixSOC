@@ -31,7 +31,7 @@ static DiskOps fat_ops =
 };
 
 
-void show_help();
+void show_help(char *argv[], int argn);
 
 void cli_cmd_fat32(char *argv[], int argn) {
 	int ret = 0;

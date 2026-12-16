@@ -20,28 +20,28 @@
 #define	OHEX_BYTES_PER_LINE	16		// num of bytes in IHEX line, should be power of 2
 #define	PATHLEN			257		// Max file name len in 4.2BSD.
 
-void cli_cmd_stats();
-void cli_cmd_usb();
-void cli_cmd_cga();
-void cli_cmd_read_byte();
-void cli_cmd_read_dword();
-void cli_cmd_write_byte();
-void cli_cmd_write_dword();
-void cli_cmd_addr();
-void cli_cmd_call();
-void cli_cmd_copy();
-void cli_cmd_dump();
-void cli_cmd_type();
-void cli_cmd_ihex();
-void cli_cmd_ohex();
-void cli_cmd_crc32();
-void cli_cmd_rz();
-void cli_cmd_reg();
-void cli_cmd_nor();
-void cli_cmd_sdmmc();
-void cli_cmd_fat32();
-void cli_cmd_env();
-void cli_cmd_help();
+void cli_cmd_stats(char *argv[], int argn);
+void cli_cmd_usb(char *argv[], int argn);
+void cli_cmd_cga(char *argv[], int argn);
+void cli_cmd_read_byte(char *argv[], int argn);
+void cli_cmd_read_dword(char *argv[], int argn);
+void cli_cmd_write_byte(char *argv[], int argn);
+void cli_cmd_write_dword(char *argv[], int argn);
+void cli_cmd_addr(char *argv[], int argn);
+void cli_cmd_call(char *argv[], int argn);
+void cli_cmd_copy(char *argv[], int argn);
+void cli_cmd_dump(char *argv[], int argn);
+void cli_cmd_type(char *argv[], int argn);
+void cli_cmd_ihex(char *argv[], int argn);
+void cli_cmd_ohex(char *argv[], int argn);
+void cli_cmd_crc32(char *argv[], int argn);
+void cli_cmd_rz(char *argv[], int argn);
+void cli_cmd_reg(char *argv[], int argn);
+void cli_cmd_nor(char *argv[], int argn);
+void cli_cmd_sdmmc(char *argv[], int argn);
+void cli_cmd_fat32(char *argv[], int argn);
+void cli_cmd_env(char *argv[], int argn);
+void cli_cmd_help(char *argv[], int argn);
 
 const char* months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 
