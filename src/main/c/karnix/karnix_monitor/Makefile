@@ -17,6 +17,8 @@ DEFS += -DCGA_VTY_ENABLE
 #DEFS += -DKEYBOARD_DEBUG
 #DEFS += -DUSB10_DEBUG
 #DEFS += -DDEBUG_SBRK 
+INC  += -I./src -I$(SOCDIR) -I$(SOCDIR)/include
+LIBS +=
 
 ifeq ($(MODEL),xip)
 	DEFS += -DDEBUG_CLI
@@ -25,7 +27,6 @@ endif
 
 ifeq ($(MODEL),ram)
 endif
-
 
 # LwIP support
 LWIPDIR=../karnix_lwip/src
@@ -38,7 +39,6 @@ LDSCRIPT_RAM=src/linker_monitor_ram.ld -Wl
 CRT_XIP=src/crt_monitor_xip.S
 LDSCRIPT_XIP=src/linker_monitor_xip.ld -Wl
 
-
 SRCS += $(wildcard src/*.c) $(wildcard src/*.cpp)
 SRCS += $(wildcard $(SOCDIR)/*.c) $(wildcard $(SOCDIR)/*.cpp)
 SRCS += $(SOCDIR)/memops.S
@@ -50,27 +50,17 @@ OBJDIR = build
 BUILD_NUMBER_FILE=$(OBJDIR)/build_number
 BUILD_NUMBER=`cat $(BUILD_NUMBER_FILE)`
 
-
-INC  = -I./src -I$(LWIPDIR) -I$(LWIPDIR)/include -I$(SOCDIR) -I$(SOCDIR)/include
-LIBS =
-LIBSINC = -L$(OBJDIR)
-#LDSCRIPT = src/linker_monitor.ld -Wl
-
-#include ../../../resources/gcc.mk
-# Set it to yes if you are using the sifive precompiled GCC pack
-SIFIVE_GCC_PACK ?= yes
-
-ifeq ($(SIFIVE_GCC_PACK),yes)
-	RISCV_NAME ?= riscv64-unknown-elf
-	RISCV_PATH ?= /opt/riscv64
-else
-	RISCV_NAME ?= riscv32-unknown-elf
-	ifeq ($(MULDIV),yes)
-		RISCV_PATH ?= /opt/riscv32im/
-	else
-		RISCV_PATH ?= /opt/riscv32i/
-	endif
+ifdef LWIPDIR
+INC  += -I$(LWIPDIR) -I$(LWIPDIR)/include
 endif
+
+LIBSINC = -L$(OBJDIR)
+
+RISCV_LIBS ?= /opt/riscv-gnu-toolchain/lib/gcc/riscv64-unknown-elf/16.1.0/
+RISCV_CROSS ?= /opt/riscv-gnu-toolchain/bin/riscv64-unknown-elf-
+RISCV_OBJCOPY = $(RISCV_CROSS)objcopy
+RISCV_OBJDUMP = $(RISCV_CROSS)objdump
+RISCV_CC=$(RISCV_CROSS)gcc
 
 MABI=ilp32
 MARCH := rv32i
@@ -93,7 +83,7 @@ ifeq ($(COMPRESSED),yes)
 	MARCH := $(MARCH)c
 endif
 
-CFLAGS += -march=$(MARCH) -mabi=$(MABI) -DNDEBUG -flto -fno-common -MD -fstrict-volatile-bitfields -fno-strict-aliasing -fno-builtin-printf -DBUILD_NUMBER=$(BUILD_NUMBER)+1 $(DEFS) 
+CFLAGS += -I$(RISCV_LIBS)/include -march=$(MARCH) -march=$(MARCH) -mabi=$(MABI) -DNDEBUG -flto -fno-common -MD -fstrict-volatile-bitfields -fno-strict-aliasing -fno-builtin-printf -DBUILD_NUMBER=$(BUILD_NUMBER)+1 $(DEFS) 
 
 LDFLAGS += -march=$(MARCH)  -mabi=$(MABI) -specs=nano.specs -lnosys -lc_nano -nostdlib -lgcc -mcmodel=medany -nostartfiles -ffreestanding -Wl,-Bstatic,-T,$(LDSCRIPT),-Map,$(OBJDIR)/$(PROJ_NAME_M).map,--print-memory-usage
 
@@ -131,11 +121,6 @@ else
 endif
 endif
 
-
-RISCV_OBJCOPY = $(RISCV_PATH)/bin/$(RISCV_NAME)-objcopy
-RISCV_OBJDUMP = $(RISCV_PATH)/bin/$(RISCV_NAME)-objdump
-RISCV_CC=$(RISCV_PATH)/bin/$(RISCV_NAME)-gcc
-
 OBJS := $(SRCS)
 OBJS := $(OBJS:.c=.o)
 OBJS := $(OBJS:.cpp=.o)
@@ -143,7 +128,6 @@ OBJS := $(OBJS:.S=.o)
 #OBJS := $(OBJS:..=miaou)
 OBJS := $(subst ..,__,$(OBJS))
 OBJS := $(addprefix $(OBJDIR)/,$(OBJS))
-
 
 all:
 #	$(MAKE) ram

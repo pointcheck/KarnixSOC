@@ -28,6 +28,8 @@ SRCS += $(wildcard src/*.c) $(wildcard src/*.cpp) $(wildcard src/*.S)
 SRCS += $(SOCDIR)/utils.c
 SRCS += $(SOCDIR)/memops.S
 SRCS += $(CRT)
+INC  += -I./src -I$(SOCDIR) -I$(SOCDIR)/include
+LIBS +=
 
 CRT_RAM=$(SOCDIR)/crt_ram.S
 LDSCRIPT_RAM=$(SOCDIR)/linker_ram.ld -Wl
@@ -40,27 +42,17 @@ OBJDIR = build
 BUILD_NUMBER_FILE=$(OBJDIR)/build_number
 BUILD_NUMBER=`cat $(BUILD_NUMBER_FILE)`
 
-
-INC  = -I./src -I$(LWIPDIR) -I$(LWIPDIR)/include -I$(SOCDIR) -I$(SOCDIR)/include
-LIBS =
-LIBSINC = -L$(OBJDIR)
-#LDSCRIPT = src/linker_monitor.ld -Wl
-
-#include ../../../resources/gcc.mk
-# Set it to yes if you are using the sifive precompiled GCC pack
-SIFIVE_GCC_PACK ?= yes
-
-ifeq ($(SIFIVE_GCC_PACK),yes)
-	RISCV_NAME ?= riscv64-unknown-elf
-	RISCV_PATH ?= /opt/riscv64
-else
-	RISCV_NAME ?= riscv32-unknown-elf
-	ifeq ($(MULDIV),yes)
-		RISCV_PATH ?= /opt/riscv32im/
-	else
-		RISCV_PATH ?= /opt/riscv32i/
-	endif
+ifdef LWIPDIR
+INC  += -I$(LWIPDIR) -I$(LWIPDIR)/include
 endif
+
+LIBSINC = -L$(OBJDIR)
+
+RISCV_LIBS ?= /opt/riscv-gnu-toolchain/lib/gcc/riscv64-unknown-elf/16.1.0/
+RISCV_CROSS ?= /opt/riscv-gnu-toolchain/bin/riscv64-unknown-elf-
+RISCV_OBJCOPY = $(RISCV_CROSS)objcopy
+RISCV_OBJDUMP = $(RISCV_CROSS)objdump
+RISCV_CC=$(RISCV_CROSS)gcc
 
 MABI=ilp32
 MARCH := rv32i
@@ -124,12 +116,7 @@ else
 endif
 endif
 
-
-RISCV_OBJCOPY = $(RISCV_PATH)/bin/$(RISCV_NAME)-objcopy
-RISCV_OBJDUMP = $(RISCV_PATH)/bin/$(RISCV_NAME)-objdump
-RISCV_CC=$(RISCV_PATH)/bin/$(RISCV_NAME)-gcc
-
-CFLAGS +=  -MD -fstrict-volatile-bitfields -fno-strict-aliasing
+CFLAGS += -I$(RISCV_LIBS)/include -MD -fstrict-volatile-bitfields -fno-strict-aliasing
 LDFLAGS +=  -nostdlib -lgcc -mcmodel=medany -nostartfiles -ffreestanding -Wl,-Bstatic,-T,$(LDSCRIPT),-Map,$(OBJDIR)/$(PROJ_NAME_M).map,--print-memory-usage
 #LDFLAGS += -lgcc -lc -lg -nostdlib  -lgcc  -msave-restore    --strip-debug,
 

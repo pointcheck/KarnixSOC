@@ -28,6 +28,8 @@ SRCS += $(SOCDIR)/utils.c
 SRCS += $(SOCDIR)/cga.c
 SRCS += $(SOCDIR)/memops.S
 SRCS += $(CRT)
+INC  += -I./src -I$(SOCDIR) -I$(SOCDIR)/include
+LIBS +=
 
 CRT_RAM=$(SOCDIR)/crt_ram.S
 LDSCRIPT_RAM=src/linker_ram.ld -Wl
@@ -37,27 +39,18 @@ OBJDIR = build
 BUILD_NUMBER_FILE=$(OBJDIR)/build_number
 BUILD_NUMBER=`cat $(BUILD_NUMBER_FILE)`
 
+ifdef LWIPDIR
+INC  += -I$(LWIPDIR) -I$(LWIPDIR)/include
+endif
 
-INC  = -I./src -I$(LWIPDIR) -I$(LWIPDIR)/include -I$(SOCDIR) -I$(SOCDIR)/include
-LIBS =
 LIBSINC = -L$(OBJDIR)
 #LDSCRIPT = src/linker_monitor.ld -Wl
 
-#include ../../../resources/gcc.mk
-# Set it to yes if you are using the sifive precompiled GCC pack
-SIFIVE_GCC_PACK ?= yes
-
-ifeq ($(SIFIVE_GCC_PACK),yes)
-	RISCV_NAME ?= riscv64-unknown-elf
-	RISCV_PATH ?= /opt/riscv64
-else
-	RISCV_NAME ?= riscv32-unknown-elf
-	ifeq ($(MULDIV),yes)
-		RISCV_PATH ?= /opt/riscv32im/
-	else
-		RISCV_PATH ?= /opt/riscv32i/
-	endif
-endif
+RISCV_LIBS ?= /opt/riscv-gnu-toolchain/lib/gcc/riscv64-unknown-elf/16.1.0/
+RISCV_CROSS ?= /opt/riscv-gnu-toolchain/bin/riscv64-unknown-elf-
+RISCV_OBJCOPY = $(RISCV_CROSS)objcopy
+RISCV_OBJDUMP = $(RISCV_CROSS)objdump
+RISCV_CC=$(RISCV_CROSS)gcc
 
 MABI=ilp32
 MARCH := rv32i
@@ -83,7 +76,7 @@ endif
 #CFLAGS += -fwhole-program -march=$(MARCH)  -mabi=$(MABI) -DNDEBUG -fno-common -fno-builtin-printf -DBUILD_NUMBER=$(BUILD_NUMBER)+1 
 # use suffix __attribute__((externally_visible))
 
-CFLAGS += -march=$(MARCH) -mabi=$(MABI) -DNDEBUG -flto -fno-common -MD -fstrict-volatile-bitfields -fno-strict-aliasing -fno-builtin-printf -DBUILD_NUMBER=$(BUILD_NUMBER)+1 $(DEFS) 
+CFLAGS += -I$(RISCV_LIBS)/include -march=$(MARCH) -mabi=$(MABI) -DNDEBUG -flto -fno-common -MD -fstrict-volatile-bitfields -fno-strict-aliasing -fno-builtin-printf -DBUILD_NUMBER=$(BUILD_NUMBER)+1 $(DEFS) 
 
 LDFLAGS += -march=$(MARCH)  -mabi=$(MABI) -specs=nano.specs -lnosys -lc_nano -nostdlib -lgcc -mcmodel=medany -nostartfiles -ffreestanding -Wl,-Bstatic,-T,$(LDSCRIPT),-Map,$(OBJDIR)/$(PROJ_NAME_M).map,--print-memory-usage
 
@@ -105,15 +98,9 @@ else
 	RISCV_CLIB=$(RISCV_PATH)/$(RISCV_NAME)/lib/
 endif
 
-
 CRT = $(CRT_RAM)
 LDSCRIPT = $(LDSCRIPT_RAM)
 PROJ_NAME_M = $(PROJ_NAME)_ram
-
-
-RISCV_OBJCOPY = $(RISCV_PATH)/bin/$(RISCV_NAME)-objcopy
-RISCV_OBJDUMP = $(RISCV_PATH)/bin/$(RISCV_NAME)-objdump
-RISCV_CC=$(RISCV_PATH)/bin/$(RISCV_NAME)-gcc
 
 OBJS := $(SRCS)
 OBJS := $(OBJS:.c=.o)
@@ -122,7 +109,6 @@ OBJS := $(OBJS:.S=.o)
 #OBJS := $(OBJS:..=miaou)
 OBJS := $(subst ..,__,$(OBJS))
 OBJS := $(addprefix $(OBJDIR)/,$(OBJS))
-
 
 all:
 	$(MAKE) ram
