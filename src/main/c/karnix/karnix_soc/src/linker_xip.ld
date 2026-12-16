@@ -12,11 +12,11 @@ ENTRY(crtStart)
 
 MEMORY {
 
-  /* Winbond W25Q128 (18MB) NOR Flash has the follwing region available for user */
+  /* Winbond W25Q128 (16MB) NOR Flash has the follwing region available for user */
   /* FLASH    (rwx): ORIGIN = 0xA00E0000, LENGTH = 15488k */
 
   /* NOR flash with 128K offset reserved for Bootloader or Monitor */ 
-  FLASH    (rwx): ORIGIN = 0xA0100000, LENGTH = 15360k
+  FLASH    (rwx): ORIGIN = 0xA0180000, LENGTH = 14848k
 
   /* Synthesized RAM with offset for Bootloader/Monitor data and stack */
   RAM      (rwx): ORIGIN = 0x80004000, LENGTH = 60k
