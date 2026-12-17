@@ -260,28 +260,43 @@ void main() {
 	timer_run(TIMER1, 50000);
 	xprintf("TIMER1 set to 25 ms\r\n");
 
+
+	// Setup interrupt controller 
+	PLIC->POLARITY = 0x00000f7f; // Configure PLIC IRQ polarity for UART0, UART1, MAC, I2C and AUDIODAC0 to Active High 
+	PLIC->EDGE = 0xfffffff8; // MAC, UARTs and TIMERs are Fixed Level IRQs
+	PLIC->PENDING = 0; // Clear all pending IRQs
+	PLIC->ENABLE = 0x0000001f; // Enable IRQ lines for: UART0, UART1, TIMER0, TIMER1, MAC
+	xprintf("PLIC configured: ENABLE: %p, POLARITY: %p, EDGE: %p\r\n",
+			PLIC->ENABLE, PLIC->POLARITY, PLIC->EDGE);
+
+
+	// Enable USB0
+	#if(USB0_ENABLE)
+	USB0->CONTROL &= ~USB10_CONTROL_ENABLE_BIT;
+	delay_us(1000);
+	USB0->CONTROL |= USB10_CONTROL_RESET_DELAY_SET(1500000 / 1000 * 10); // Set reset duration to 11ms (num of ticks at 1.5 MHz
+	USB0->CONTROL |= USB10_CONTROL_KEEPALIVE_BIT;
+	USB0->CONTROL |= USB10_CONTROL_ENABLE_BIT;
+	PLIC->ENABLE |= PLIC_IRQ_USB0;
+	xprintf("USB0 enabled\r\n");
+	#endif
+
 	// Enable USB1
-	#if(USB10_ENABLE)
+	#if(USB1_ENABLE)
 	USB1->CONTROL &= ~USB10_CONTROL_ENABLE_BIT;
 	delay_us(1000);
 	USB1->CONTROL |= USB10_CONTROL_RESET_DELAY_SET(1500000 / 1000 * 10); // Set reset duration to 11ms (num of ticks at 1.5 MHz
 	USB1->CONTROL |= USB10_CONTROL_KEEPALIVE_BIT;
 	USB1->CONTROL |= USB10_CONTROL_ENABLE_BIT;
+	PLIC->ENABLE |= PLIC_IRQ_USB1;
 	xprintf("USB1 enabled\r\n");
 	#endif
 
-	// Setup interrupt controller 
-	PLIC->POLARITY = 0x0000077f; // Configure PLIC IRQ polarity for UART0, UART1, MAC, I2C and AUDIODAC0 to Active High 
-	PLIC->EDGE = 0xfffffff8; // MAC, UARTs and TIMERs are Fixed Level IRQs
-	PLIC->PENDING = 0; // Clear all pending IRQs
-	PLIC->ENABLE = 0x0000041f; // Enable IRQ lines for: UART0, UART1, TIMER0, TIMER1, MAC and USB1
-	xprintf("PLIC configured: ENABLE: %p, POLARITY: %p, EDGE: %p\r\n",
-			PLIC->ENABLE, PLIC->POLARITY, PLIC->EDGE);
-
-	csr_set(mstatus, MSTATUS_MIE); // Enable Machine interrupts
-
        	// GPIO LEDs are OFF - all things do well 
 	GPIO->OUTPUT &= ~(GPIO_OUT_LED0 | GPIO_OUT_LED1 | GPIO_OUT_LED2 | GPIO_OUT_LED3);
+
+	// Hardware configuration os over, Enable Machine interrupts
+	csr_set(mstatus, MSTATUS_MIE);
 
 	xprintf("=== Hardware init done ===\r\n\r\n");
 
@@ -309,8 +324,14 @@ void main() {
 				reg_irq_counter, reg_sys_counter, reg_scratch, sbrk_heap_end, console_rx_buf_len
 			);
 
-			#if(USB10_ENABLE)
-			xprintf("USB:\tusb1_status = %p, usb1_cmd = %p, usb1_recv_low = %p\r\n",
+			#if(USB0_ENABLE)
+			xprintf("USB0:\tusb0_status = %p, usb0_cmd = %p, usb0_recv_low = %p\r\n",
+				USB0->STATUS, USB0->COMMAND, USB0->RECV_DATA_LOW
+			);
+			#endif
+
+			#if(USB1_ENABLE)
+			xprintf("USB1:\tusb1_status = %p, usb1_cmd = %p, usb1_recv_low = %p\r\n",
 				USB1->STATUS, USB1->COMMAND, USB1->RECV_DATA_LOW
 			);
 			#endif
@@ -323,7 +344,7 @@ void main() {
 
 		}
 
-		#if(USB10_ENABLE)
+		#if(USB1_ENABLE)
 		if(reg_sys_counter % 4 == 0) { // Send USB command every 20ms 
 
 			uint8_t new_device_address = 0;
@@ -509,7 +530,15 @@ void externalInterrupt(void){
 		PLIC->PENDING &= ~PLIC_IRQ_CGA_VBLANK;
 	}
 
-	#if(USB10_ENABLE)
+	#if(USB0_ENABLE)
+	if(PLIC->PENDING & PLIC_IRQ_USB0) { // USB0 is pending
+		//printk("USB0 IRQ: status = %p, cmd = %p, recv = %p:%p, crc5 = %p, crc16 = %p\r\n",
+		//	USB0->STATUS, USB0->COMMAND, USB0->RECV_DATA_HIGH, USB0->RECV_DATA_LOW, USB0->CRC5, USB0->CRC16);
+		PLIC->PENDING &= ~PLIC_IRQ_USB0;
+	}
+	#endif
+
+	#if(USB1_ENABLE)
 	if(PLIC->PENDING & PLIC_IRQ_USB1) { // USB1 is pending
 		//printk("USB1 IRQ: status = %p, cmd = %p, recv = %p:%p, crc5 = %p, crc16 = %p\r\n",
 		//	USB1->STATUS, USB1->COMMAND, USB1->RECV_DATA_HIGH, USB1->RECV_DATA_LOW, USB1->CRC5, USB1->CRC16);
