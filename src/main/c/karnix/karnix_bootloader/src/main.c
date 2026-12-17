@@ -18,18 +18,17 @@
 #include "utils.h"
 #include "qspi.h"
 
-#define APPS_NUM	19		// How many applications can be in NOR flash to look for
 #define	MAGIC		0x12300013	// Magic number to check for
 
 // Where in NOR flash to look for applications, defines offsets relative to QSPI_MEMORY_ADDRESS 
 const uint32_t app_offsets[] = {
 	0xe0000,
-	0x100000, 0x200000, 0x300000, 0x400000, 0x500000,
-	0x600000, 0x700000, 0x800000, 0x900000, 0xa00000,
-	0xb00000, 0xc00000, 0xd00000, 0xe00000, 0xf00000,
-	0x180000, 0x280000, 0x380000, 0x480000, 0x580000,
-	0x680000, 0x780000, 0x880000, 0x980000, 0xa80000,
-	0xb80000, 0xc00000, 0xd00000, 0xe00000, 0xf80000
+	0x100000, 0x180000, 0x200000, 0x280000, 0x300000,
+	0x380000, 0x400000, 0x480000, 0x500000, 0x580000,
+	0x600000, 0x680000, 0x700000, 0x780000, 0x800000,
+	0x880000, 0x900000, 0x980000, 0xa00000, 0xa80000,
+	0xb00000, 0xb80000, 0xc00000, 0xc80000, 0xd00000,
+	0xd80000, 0xe00000, 0xe80000, 0xf00000, 0xf80000
 };
 
 // Default RGB palette for text mode
@@ -90,7 +89,7 @@ begin:
 		BOOTLOADER, BUILD_NUMBER, __DATE__, __TIME__);
 
 
-	for(int i = 0; i < APPS_NUM; i++) {
+	for(int i = 0; i < sizeof(app_offsets) / sizeof(app_offsets[0]); i++) {
 		uint32_t *app = (uint32_t*)(QSPI_MEMORY_ADDRESS + app_offsets[i]);
 		uint32_t (*long_jump)(void) = (uint32_t (*)(void)) app;
 
