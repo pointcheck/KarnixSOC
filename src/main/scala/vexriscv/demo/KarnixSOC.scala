@@ -310,6 +310,7 @@ class KarnixSOC(val config: KarnixSOCConfig) extends Component{
     val qspi0 = master(QSPIInterface(QSPILayout(addressWidth = 22, dataWidth = 32)))
     val hdmi = master(HDMIInterface())
     val pixclk_x10 = in Bool()
+    val usb0 = master(USBInterface())
     val usb1 = master(USBInterface())
     val usb_clk = in Bool()
     val test = out Bool()
@@ -456,10 +457,15 @@ class KarnixSOC(val config: KarnixSOCConfig) extends Component{
     cgaCtrl.io.pixclk_x10 := io.pixclk_x10
     plic.setIRQ(cgaCtrl.io.vblank_interrupt, 7)
 
+    val usb0Ctrl = new Apb3USB10Ctrl(usbFrequency)
+    io.usb0 <> usb0Ctrl.io.usb
+    usb0Ctrl.io.usb_clk := io.usb_clk
+    plic.setIRQ(usb0Ctrl.io.interrupt, 10)
+
     val usb1Ctrl = new Apb3USB10Ctrl(usbFrequency)
     io.usb1 <> usb1Ctrl.io.usb
     usb1Ctrl.io.usb_clk := io.usb_clk
-    plic.setIRQ(usb1Ctrl.io.interrupt, 10)
+    plic.setIRQ(usb1Ctrl.io.interrupt, 11)
 
     io.test := usb1Ctrl.io.test
 
@@ -570,6 +576,7 @@ class KarnixSOC(val config: KarnixSOCConfig) extends Component{
         qspi0.io.apb -> (0xC2000, 4 kB),
         spi1Ctrl.io.apb -> (0xC3000, 4 kB),
         //usb0Ctrl.io.apb -> (0xD0000, 4 kB) // USB 1.0 HID implemented in Verilog implementation
+        usb0Ctrl.io.apb -> (0xD0000, 4 kB), // USB 1.0 implemented in SpinalHDL
         usb1Ctrl.io.apb -> (0xD1000, 4 kB) // USB 1.0 implemented in SpinalHDL
       )
     )
@@ -631,6 +638,7 @@ case class KarnixSOCTopLevel() extends Component{
         */
 
         val hdmi = master(HDMIInterface())
+        val usb0 = master(USBInterface())
         val usb1 = master(USBInterface())
 
 	val clkcore = out Bool() // Core clock for analysis 
@@ -789,9 +797,9 @@ case class KarnixSOCTopLevel() extends Component{
     io.i2c_scl <> karnix_soc.io.i2c.scl
     io.i2c_sda <> karnix_soc.io.i2c.sda
 
+    karnix_soc.io.usb0 <> io.usb0
     karnix_soc.io.usb1 <> io.usb1
     io.clkusb := karnix_soc.io.usb_clk
-
     io.test := karnix_soc.io.test
 
     //karnix_soc.io.usb_clk := karnix_soc.io.mainClk // ~60 MHz

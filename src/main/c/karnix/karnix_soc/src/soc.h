@@ -32,7 +32,8 @@
 #define AUDIODAC0	((AUDIODAC_Reg*)(0xF00C0000))
 #define SPI0		((SPI_Reg*)(0xF00C1000))
 #define SPI1		((SPI_Reg*)(0xF00C3000))
-#define USB0		((USB_Reg*)(0xF00D0000))
+//#define USB		((USB_Reg*)(0xF00D0000)) // Legacy USB written in Verilog
+#define USB0		((USB10_Reg*)(0xF00D0000))
 #define USB1		((USB10_Reg*)(0xF00D1000))
 
 //#define	SYSTEM_CLOCK_HZ	58333000
